@@ -2,9 +2,8 @@ import { mkdtemp, readFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import type { AgentResult } from '../../src/report.js';
 import { buildReport, writeReport } from '../../src/report.js';
-import type { RunConfig } from '../../src/types.js';
+import type { AgentResult, RunConfig } from '../../src/types.js';
 
 const baseConfig: RunConfig = {
   url: 'https://example.com',

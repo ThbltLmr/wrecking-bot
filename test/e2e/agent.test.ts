@@ -11,10 +11,9 @@ import {
   it,
 } from 'vitest';
 import { BrowserController } from '../../src/browser.js';
-import type { AgentResult } from '../../src/report.js';
 import { buildReport, writeReport } from '../../src/report.js';
 import { createTools } from '../../src/tools.js';
-import type { RunConfig, StepRecord } from '../../src/types.js';
+import type { AgentResult, RunConfig, StepRecord } from '../../src/types.js';
 import { startTestServer } from '../fixtures/test-server.js';
 
 let serverUrl: string;

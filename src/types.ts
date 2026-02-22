@@ -41,6 +41,14 @@ export interface StepRecord {
   serverErrors: ServerError[];
 }
 
+export interface AgentResult {
+  steps: StepRecord[];
+  serverErrors: ServerError[];
+  usage: { inputTokens: number; outputTokens: number; totalTokens: number };
+  agentSummary: string;
+  result: 'found_5xx' | 'no_5xx' | 'error';
+}
+
 export interface Report {
   version: '1.0';
   url: string;

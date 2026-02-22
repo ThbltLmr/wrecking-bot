@@ -3,15 +3,7 @@ import { generateText, stepCountIs } from 'ai';
 import type { BrowserController } from './browser.js';
 import { buildSystemPrompt } from './prompt.js';
 import { createTools } from './tools.js';
-import type { RunConfig, ServerError, StepRecord } from './types.js';
-
-export interface AgentResult {
-  steps: StepRecord[];
-  serverErrors: ServerError[];
-  usage: { inputTokens: number; outputTokens: number; totalTokens: number };
-  agentSummary: string;
-  result: 'found_5xx' | 'no_5xx' | 'error';
-}
+import type { AgentResult, RunConfig, StepRecord } from './types.js';
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);

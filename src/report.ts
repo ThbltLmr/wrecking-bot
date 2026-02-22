@@ -1,14 +1,6 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import type { Report, RunConfig, ServerError, StepRecord } from './types.js';
-
-export interface AgentResult {
-  steps: StepRecord[];
-  serverErrors: ServerError[];
-  usage: { inputTokens: number; outputTokens: number; totalTokens: number };
-  agentSummary: string;
-  result: 'found_5xx' | 'no_5xx' | 'error';
-}
+import type { AgentResult, Report, RunConfig } from './types.js';
 
 export function buildReport({
   config,
