@@ -30,28 +30,21 @@ afterAll(async () => {
   await closeServer();
 });
 
-/**
- * Simulates an agent run by executing a scripted sequence of tool calls
- * against a real browser, without calling any LLM API.
- */
 async function simulateAgentRun(
   browser: BrowserController,
-  _config: RunConfig,
   script: { toolName: string; args: Record<string, unknown> }[],
 ): Promise<AgentResult> {
   const tools = createTools(browser);
   const stepRecords: StepRecord[] = [];
   let stepCounter = 0;
 
-  // Take initial snapshot
   await browser.snapshot();
 
   for (const action of script) {
     stepCounter++;
     browser.detector.setStep(stepCounter);
 
-    // Execute the tool
-    const toolDef = (tools as any)[action.toolName];
+    const toolDef = tools[action.toolName];
     if (!toolDef?.execute) throw new Error(`Unknown tool: ${action.toolName}`);
     await toolDef.execute(action.args, {
       toolCallId: '',
@@ -59,7 +52,6 @@ async function simulateAgentRun(
       abortSignal: undefined,
     });
 
-    // Take screenshot
     const screenshotFilename = `step-${String(stepCounter).padStart(3, '0')}.png`;
     const screenshotPath = await browser.screenshot(screenshotFilename);
 
@@ -113,23 +105,22 @@ describe('Agent E2E (scripted)', () => {
   });
 
   it('clicking error page triggers 5xx_found report', async () => {
-    // Script: click the "Error Page" link (should be ref e3 based on test server HTML)
     const snap = await browser.snapshot();
     const errorRef = Object.entries(snap.refs).find(
       ([, data]) => data.name === 'Error Page',
     );
     expect(errorRef).toBeTruthy();
 
-    const agentResult = await simulateAgentRun(browser, config, [
+    const agentResult = await simulateAgentRun(browser, [
       { toolName: 'click', args: { ref: errorRef![0] } },
     ]);
 
-    const report = buildReport(
+    const report = buildReport({
       config,
       agentResult,
-      new Date().toISOString(),
-      new Date().toISOString(),
-    );
+      startedAt: new Date().toISOString(),
+      finishedAt: new Date().toISOString(),
+    });
     const reportPath = await writeReport(report, tempDir);
 
     expect(report.result).toBe('5xx_found');
@@ -138,29 +129,27 @@ describe('Agent E2E (scripted)', () => {
     expect(report.totalSteps).toBe(1);
     expect(report.agentSummary).toContain('5xx');
 
-    // Verify report.json was written
     const content = JSON.parse(await readFile(reportPath, 'utf-8'));
     expect(content.result).toBe('5xx_found');
   });
 
   it('visiting only safe pages produces no_5xx_found report', async () => {
-    // Script: click "Form" link, then click "Dashboard" link via navigate
     const snap = await browser.snapshot();
     const formRef = Object.entries(snap.refs).find(
       ([, data]) => data.name === 'Form',
     );
     expect(formRef).toBeTruthy();
 
-    const agentResult = await simulateAgentRun(browser, config, [
+    const agentResult = await simulateAgentRun(browser, [
       { toolName: 'click', args: { ref: formRef![0] } },
     ]);
 
-    const report = buildReport(
+    const report = buildReport({
       config,
       agentResult,
-      new Date().toISOString(),
-      new Date().toISOString(),
-    );
+      startedAt: new Date().toISOString(),
+      finishedAt: new Date().toISOString(),
+    });
     expect(report.result).toBe('no_5xx_found');
     expect(report.serverErrors).toHaveLength(0);
   });
@@ -171,13 +160,13 @@ describe('Agent E2E (scripted)', () => {
       ([, data]) => data.name === 'Form',
     );
 
-    await simulateAgentRun(browser, config, [
+    await simulateAgentRun(browser, [
       { toolName: 'click', args: { ref: formRef![0] } },
       { toolName: 'reload', args: {} },
     ]);
 
     const screenshots = await readdir(config.screenshotsDir);
-    const pngs = screenshots.filter((f) => f.endsWith('.png'));
+    const pngs = screenshots.filter((file) => file.endsWith('.png'));
     expect(pngs).toHaveLength(2);
     expect(pngs).toContain('step-001.png');
     expect(pngs).toContain('step-002.png');
@@ -189,14 +178,14 @@ describe('Agent E2E (scripted)', () => {
       ([, data]) => data.name === 'Form',
     );
 
-    await simulateAgentRun(browser, config, [
+    await simulateAgentRun(browser, [
       { toolName: 'click', args: { ref: formRef![0] } },
     ]);
 
     await browser.cleanup();
     const tracePath = path.join(tempDir, 'trace.zip');
-    const s = await stat(tracePath);
-    expect(s.size).toBeGreaterThan(0);
+    const traceStats = await stat(tracePath);
+    expect(traceStats.size).toBeGreaterThan(0);
   });
 
   it('report contains correct step records', async () => {
@@ -205,16 +194,16 @@ describe('Agent E2E (scripted)', () => {
       ([, data]) => data.name === 'Form',
     );
 
-    const agentResult = await simulateAgentRun(browser, config, [
+    const agentResult = await simulateAgentRun(browser, [
       { toolName: 'click', args: { ref: formRef![0] } },
     ]);
 
-    const report = buildReport(
+    const report = buildReport({
       config,
       agentResult,
-      '2026-01-01T00:00:00Z',
-      '2026-01-01T00:01:00Z',
-    );
+      startedAt: '2026-01-01T00:00:00Z',
+      finishedAt: '2026-01-01T00:01:00Z',
+    });
     expect(report.steps).toHaveLength(1);
     expect(report.steps[0].toolName).toBe('click');
     expect(report.steps[0].toolInput).toEqual({ ref: formRef![0] });

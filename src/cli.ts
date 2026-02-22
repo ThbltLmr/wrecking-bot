@@ -42,7 +42,6 @@ const main = defineCommand({
     },
   },
   async run({ args }) {
-    // Validate URL
     try {
       new URL(args.url);
     } catch {
@@ -50,14 +49,12 @@ const main = defineCommand({
       process.exit(1);
     }
 
-    // Parse maxSteps
     const maxSteps = parseInt(args.maxSteps, 10);
     if (Number.isNaN(maxSteps) || maxSteps < 1) {
       console.error(`Invalid maxSteps: ${args.maxSteps}`);
       process.exit(1);
     }
 
-    // Validate auth if provided
     let auth: AuthConfig | undefined;
     if (args.auth) {
       let parsed: unknown;
@@ -73,7 +70,7 @@ const main = defineCommand({
       if (!result.success) {
         console.error(
           'Invalid --auth config:',
-          result.error.issues.map((i) => i.message).join(', '),
+          result.error.issues.map((issue) => issue.message).join(', '),
         );
         console.error('Allowed keys: email, password, username');
         process.exit(1);
@@ -81,7 +78,6 @@ const main = defineCommand({
       auth = result.data;
     }
 
-    // Create run directory
     const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
     const runDir = path.resolve('.wrecking-bot', 'runs', timestamp);
     const screenshotsDir = path.join(runDir, 'screenshots');
@@ -115,7 +111,12 @@ const main = defineCommand({
       const agentResult = await runAgent(browser, config);
 
       const finishedAt = new Date().toISOString();
-      const report = buildReport(config, agentResult, startedAt, finishedAt);
+      const report = buildReport({
+        config,
+        agentResult,
+        startedAt,
+        finishedAt,
+      });
       const reportPath = await writeReport(report, runDir);
 
       await browser.cleanup();

@@ -37,12 +37,12 @@ function makeAgentResult(overrides?: Partial<AgentResult>): AgentResult {
 
 describe('buildReport', () => {
   it('produces correct structure with no_5xx_found', () => {
-    const report = buildReport(
-      baseConfig,
-      makeAgentResult(),
-      '2026-02-22T10:00:00Z',
-      '2026-02-22T10:01:00Z',
-    );
+    const report = buildReport({
+      config: baseConfig,
+      agentResult: makeAgentResult(),
+      startedAt: '2026-02-22T10:00:00Z',
+      finishedAt: '2026-02-22T10:01:00Z',
+    });
 
     expect(report.version).toBe('1.0');
     expect(report.url).toBe('https://example.com');
@@ -72,16 +72,16 @@ describe('buildReport', () => {
       headers: {},
     };
 
-    const report = buildReport(
-      baseConfig,
-      makeAgentResult({
+    const report = buildReport({
+      config: baseConfig,
+      agentResult: makeAgentResult({
         result: 'found_5xx',
         serverErrors: [serverError],
         agentSummary: 'Triggered a 500 on /api.',
       }),
-      '2026-02-22T10:00:00Z',
-      '2026-02-22T10:01:00Z',
-    );
+      startedAt: '2026-02-22T10:00:00Z',
+      finishedAt: '2026-02-22T10:01:00Z',
+    });
 
     expect(report.result).toBe('5xx_found');
     expect(report.serverErrors).toHaveLength(1);
@@ -90,12 +90,12 @@ describe('buildReport', () => {
   });
 
   it('maps error result correctly', () => {
-    const report = buildReport(
-      baseConfig,
-      makeAgentResult({ result: 'error' }),
-      '2026-02-22T10:00:00Z',
-      '2026-02-22T10:01:00Z',
-    );
+    const report = buildReport({
+      config: baseConfig,
+      agentResult: makeAgentResult({ result: 'error' }),
+      startedAt: '2026-02-22T10:00:00Z',
+      finishedAt: '2026-02-22T10:01:00Z',
+    });
 
     expect(report.result).toBe('error');
   });
@@ -104,12 +104,12 @@ describe('buildReport', () => {
 describe('writeReport', () => {
   it('writes valid JSON to report.json', async () => {
     const dir = await mkdtemp(path.join(tmpdir(), 'wrecking-bot-test-'));
-    const report = buildReport(
-      baseConfig,
-      makeAgentResult(),
-      '2026-02-22T10:00:00Z',
-      '2026-02-22T10:01:00Z',
-    );
+    const report = buildReport({
+      config: baseConfig,
+      agentResult: makeAgentResult(),
+      startedAt: '2026-02-22T10:00:00Z',
+      finishedAt: '2026-02-22T10:01:00Z',
+    });
 
     const reportPath = await writeReport(report, dir);
     expect(reportPath).toBe(path.join(dir, 'report.json'));

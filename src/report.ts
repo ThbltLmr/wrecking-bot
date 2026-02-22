@@ -10,12 +10,17 @@ export interface AgentResult {
   result: 'found_5xx' | 'no_5xx' | 'error';
 }
 
-export function buildReport(
-  config: RunConfig,
-  agentResult: AgentResult,
-  startedAt: string,
-  finishedAt: string,
-): Report {
+export function buildReport({
+  config,
+  agentResult,
+  startedAt,
+  finishedAt,
+}: {
+  config: RunConfig;
+  agentResult: AgentResult;
+  startedAt: string;
+  finishedAt: string;
+}): Report {
   return {
     version: '1.0',
     url: config.url,
