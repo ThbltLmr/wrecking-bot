@@ -1,0 +1,105 @@
+import path from 'node:path';
+import {
+  type Browser,
+  type BrowserContext,
+  chromium,
+  type Locator,
+  type Page,
+} from 'playwright-core';
+import { FiveXXDetector } from './detector.js';
+import {
+  type EnhancedSnapshot,
+  getEnhancedSnapshot,
+  parseRef,
+  type RefMap,
+} from './snapshot.js';
+import type { RunConfig } from './types.js';
+
+export class BrowserController {
+  browser: Browser | null = null;
+  context: BrowserContext | null = null;
+  page: Page | null = null;
+  detector: FiveXXDetector;
+  private refMap: RefMap = {};
+  private config: RunConfig;
+
+  constructor(config: RunConfig) {
+    this.config = config;
+    this.detector = new FiveXXDetector();
+  }
+
+  async launch(): Promise<void> {
+    this.browser = await chromium.launch({ headless: this.config.headless });
+    this.context = await this.browser.newContext({
+      viewport: { width: 1280, height: 720 },
+    });
+    await this.context.tracing.start({ screenshots: true, snapshots: true });
+    this.page = await this.context.newPage();
+    this.detector.attach(this.page);
+  }
+
+  async navigateTo(url: string): Promise<EnhancedSnapshot> {
+    await this.page!.goto(url, { waitUntil: 'domcontentloaded' });
+    return this.snapshot();
+  }
+
+  async snapshot(): Promise<EnhancedSnapshot> {
+    const snap = await getEnhancedSnapshot(this.page!, {
+      interactive: true,
+      compact: true,
+    });
+    this.refMap = snap.refs;
+    return snap;
+  }
+
+  getLocator(refArg: string): Locator {
+    const ref = parseRef(refArg);
+    if (!ref) throw new Error(`Invalid ref format: "${refArg}"`);
+
+    const data = this.refMap[ref];
+    if (!data) {
+      const available = Object.keys(this.refMap).join(', ');
+      throw new Error(`Ref "${ref}" not found. Available: ${available}`);
+    }
+
+    const page = this.page!;
+
+    // Cursor-interactive elements use direct CSS selector
+    if (data.role === 'clickable' || data.role === 'focusable') {
+      return page.locator(data.selector);
+    }
+
+    // Standard roles use getByRole with exact name
+    let locator: Locator;
+    if (data.name) {
+      locator = page.getByRole(data.role as any, {
+        name: data.name,
+        exact: true,
+      });
+    } else {
+      locator = page.getByRole(data.role as any);
+    }
+
+    if (data.nth !== undefined) {
+      locator = locator.nth(data.nth);
+    }
+
+    return locator;
+  }
+
+  async screenshot(filename: string): Promise<string> {
+    const filePath = path.join(this.config.screenshotsDir, filename);
+    await this.page!.screenshot({ path: filePath });
+    return filePath;
+  }
+
+  async cleanup(): Promise<void> {
+    if (this.context) {
+      const tracePath = path.join(this.config.runDir, 'trace.zip');
+      await this.context.tracing.stop({ path: tracePath });
+    }
+    if (this.browser) {
+      await this.browser.close();
+    }
+  }
+}
