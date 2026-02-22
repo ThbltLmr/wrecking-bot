@@ -1,8 +1,41 @@
 import { type ToolSet, tool } from 'ai';
 import { z } from 'zod';
-import type { BrowserController } from './browser.js';
+import type { EnhancedSnapshot } from './snapshot.js';
+import type { ServerError } from './types.js';
 
-async function afterAction(browser: BrowserController): Promise<string> {
+export interface ToolsLocator {
+  click(): Promise<void>;
+  fill(value: string): Promise<void>;
+  selectOption(value: string): Promise<string[]>;
+  setChecked(checked: boolean): Promise<void>;
+  hover(): Promise<void>;
+  evaluate(
+    pageFunction: (element: Element, arg: number) => void,
+    arg: number,
+  ): Promise<void>;
+}
+
+export interface ToolsBrowser {
+  page: {
+    keyboard: {
+      type(text: string): Promise<void>;
+      press(key: string): Promise<void>;
+    };
+    mouse: {
+      wheel(deltaX: number, deltaY: number): Promise<void>;
+    };
+    goto(url: string, options?: { waitUntil?: string }): Promise<unknown>;
+    goBack(): Promise<unknown>;
+    goForward(): Promise<unknown>;
+    reload(): Promise<unknown>;
+    waitForLoadState(state?: string): Promise<void>;
+  } | null;
+  detector: { found: boolean; all: ServerError[] };
+  getLocator(ref: string): ToolsLocator;
+  snapshot(): Promise<EnhancedSnapshot>;
+}
+
+async function afterAction(browser: ToolsBrowser): Promise<string> {
   await browser.page!.waitForLoadState('networkidle').catch(() => {});
   const snap = await browser.snapshot();
   const errorSuffix = browser.detector.found
@@ -11,7 +44,7 @@ async function afterAction(browser: BrowserController): Promise<string> {
   return snap.tree + errorSuffix;
 }
 
-export function createTools(browser: BrowserController): ToolSet {
+export function createTools(browser: ToolsBrowser): ToolSet {
   const click = tool({
     description:
       'Click an element by its ref (e.g. "e5"). Use refs from the accessibility snapshot.',
@@ -106,7 +139,10 @@ export function createTools(browser: BrowserController): ToolSet {
       const delta = direction === 'down' ? amount : -amount;
       if (ref) {
         const locator = browser.getLocator(ref);
-        await locator.evaluate((el, d) => el.scrollBy(0, d), delta);
+        await locator.evaluate(
+          (element, scrollDelta) => element.scrollBy(0, scrollDelta),
+          delta,
+        );
       } else {
         await browser.page!.mouse.wheel(0, delta);
       }

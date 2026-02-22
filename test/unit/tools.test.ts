@@ -1,10 +1,25 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { createTools } from '../../src/tools.js';
+import {
+  createTools,
+  type ToolsBrowser,
+  type ToolsLocator,
+} from '../../src/tools.js';
+import type { ServerError } from '../../src/types.js';
 
-function createMockBrowser() {
+function createMockBrowser(): {
+  browser: ToolsBrowser;
+  calls: { method: string; args: unknown[] }[];
+  mockLocator: ToolsLocator;
+  page: ToolsBrowser['page'];
+  detector: { found: boolean; all: ServerError[] };
+  snapshotResult: {
+    tree: string;
+    refs: Record<string, { selector: string; role: string; name: string }>;
+  };
+} {
   const calls: { method: string; args: unknown[] }[] = [];
 
-  const mockLocator = {
+  const mockLocator: ToolsLocator = {
     click: vi.fn(async () => {
       calls.push({ method: 'click', args: [] });
     }),
@@ -13,6 +28,7 @@ function createMockBrowser() {
     }),
     selectOption: vi.fn(async (value: string) => {
       calls.push({ method: 'selectOption', args: [value] });
+      return [value];
     }),
     setChecked: vi.fn(async (checked: boolean) => {
       calls.push({ method: 'setChecked', args: [checked] });
@@ -21,13 +37,13 @@ function createMockBrowser() {
       calls.push({ method: 'hover', args: [] });
     }),
     evaluate: vi.fn(
-      async (_fn: (...args: unknown[]) => unknown, delta: number) => {
+      async (_fn: (element: Element, arg: number) => void, delta: number) => {
         calls.push({ method: 'evaluate', args: [delta] });
       },
     ),
   };
 
-  const page = {
+  const page: ToolsBrowser['page'] = {
     keyboard: {
       type: vi.fn(async (text: string) => {
         calls.push({ method: 'keyboard.type', args: [text] });
@@ -37,8 +53,8 @@ function createMockBrowser() {
       }),
     },
     mouse: {
-      wheel: vi.fn(async (x: number, y: number) => {
-        calls.push({ method: 'mouse.wheel', args: [x, y] });
+      wheel: vi.fn(async (deltaX: number, deltaY: number) => {
+        calls.push({ method: 'mouse.wheel', args: [deltaX, deltaY] });
       }),
     },
     goto: vi.fn(async (url: string) => {
@@ -56,9 +72,9 @@ function createMockBrowser() {
     waitForLoadState: vi.fn(async () => {}),
   };
 
-  const detector = {
+  const detector: { found: boolean; all: ServerError[] } = {
     found: false,
-    all: [] as any[],
+    all: [],
   };
 
   const snapshotResult = {
@@ -69,7 +85,7 @@ function createMockBrowser() {
     },
   };
 
-  const browser = {
+  const browser: ToolsBrowser = {
     page,
     detector,
     getLocator: vi.fn((_ref: string) => mockLocator),
@@ -85,13 +101,17 @@ describe('createTools', () => {
 
   beforeEach(() => {
     mock = createMockBrowser();
-    tools = createTools(mock.browser as any);
+    tools = createTools(mock.browser);
   });
 
   it('click resolves ref and calls locator.click()', async () => {
     const result = await tools.click.execute!(
       { ref: 'e1' },
-      { toolCallId: '', messages: [], abortSignal: undefined as any },
+      {
+        toolCallId: '',
+        messages: [],
+        abortSignal: new AbortController().signal,
+      },
     );
     expect(mock.browser.getLocator).toHaveBeenCalledWith('e1');
     expect(mock.mockLocator.click).toHaveBeenCalled();
@@ -101,7 +121,11 @@ describe('createTools', () => {
   it('type calls page.keyboard.type()', async () => {
     const result = await tools.type.execute!(
       { text: 'hello' },
-      { toolCallId: '', messages: [], abortSignal: undefined as any },
+      {
+        toolCallId: '',
+        messages: [],
+        abortSignal: new AbortController().signal,
+      },
     );
     expect(mock.page.keyboard.type).toHaveBeenCalledWith('hello');
     expect(result).toContain('Submit');
@@ -110,7 +134,11 @@ describe('createTools', () => {
   it('fill resolves ref and calls locator.fill()', async () => {
     await tools.fill.execute!(
       { ref: 'e2', value: 'test@test.com' },
-      { toolCallId: '', messages: [], abortSignal: undefined as any },
+      {
+        toolCallId: '',
+        messages: [],
+        abortSignal: new AbortController().signal,
+      },
     );
     expect(mock.browser.getLocator).toHaveBeenCalledWith('e2');
     expect(mock.mockLocator.fill).toHaveBeenCalledWith('test@test.com');
@@ -119,7 +147,11 @@ describe('createTools', () => {
   it('select resolves ref and calls locator.selectOption()', async () => {
     await tools.select.execute!(
       { ref: 'e1', value: 'option1' },
-      { toolCallId: '', messages: [], abortSignal: undefined as any },
+      {
+        toolCallId: '',
+        messages: [],
+        abortSignal: new AbortController().signal,
+      },
     );
     expect(mock.mockLocator.selectOption).toHaveBeenCalledWith('option1');
   });
@@ -127,13 +159,21 @@ describe('createTools', () => {
   it('check resolves ref and calls locator.setChecked()', async () => {
     await tools.check.execute!(
       { ref: 'e1', checked: true },
-      { toolCallId: '', messages: [], abortSignal: undefined as any },
+      {
+        toolCallId: '',
+        messages: [],
+        abortSignal: new AbortController().signal,
+      },
     );
     expect(mock.mockLocator.setChecked).toHaveBeenCalledWith(true);
 
     await tools.check.execute!(
       { ref: 'e1', checked: false },
-      { toolCallId: '', messages: [], abortSignal: undefined as any },
+      {
+        toolCallId: '',
+        messages: [],
+        abortSignal: new AbortController().signal,
+      },
     );
     expect(mock.mockLocator.setChecked).toHaveBeenCalledWith(false);
   });
@@ -141,7 +181,11 @@ describe('createTools', () => {
   it('hover resolves ref and calls locator.hover()', async () => {
     await tools.hover.execute!(
       { ref: 'e1' },
-      { toolCallId: '', messages: [], abortSignal: undefined as any },
+      {
+        toolCallId: '',
+        messages: [],
+        abortSignal: new AbortController().signal,
+      },
     );
     expect(mock.mockLocator.hover).toHaveBeenCalled();
   });
@@ -149,7 +193,11 @@ describe('createTools', () => {
   it('scroll down calls page.mouse.wheel with positive delta', async () => {
     await tools.scroll.execute!(
       { direction: 'down' as const },
-      { toolCallId: '', messages: [], abortSignal: undefined as any },
+      {
+        toolCallId: '',
+        messages: [],
+        abortSignal: new AbortController().signal,
+      },
     );
     expect(mock.page.mouse.wheel).toHaveBeenCalledWith(0, 500);
   });
@@ -157,7 +205,11 @@ describe('createTools', () => {
   it('scroll up calls page.mouse.wheel with negative delta', async () => {
     await tools.scroll.execute!(
       { direction: 'up' as const, amount: 300 },
-      { toolCallId: '', messages: [], abortSignal: undefined as any },
+      {
+        toolCallId: '',
+        messages: [],
+        abortSignal: new AbortController().signal,
+      },
     );
     expect(mock.page.mouse.wheel).toHaveBeenCalledWith(0, -300);
   });
@@ -165,7 +217,11 @@ describe('createTools', () => {
   it('scroll with ref calls locator.evaluate for element scroll', async () => {
     await tools.scroll.execute!(
       { direction: 'down' as const, ref: 'e1' },
-      { toolCallId: '', messages: [], abortSignal: undefined as any },
+      {
+        toolCallId: '',
+        messages: [],
+        abortSignal: new AbortController().signal,
+      },
     );
     expect(mock.browser.getLocator).toHaveBeenCalledWith('e1');
     expect(mock.mockLocator.evaluate).toHaveBeenCalled();
@@ -174,7 +230,11 @@ describe('createTools', () => {
   it('press calls page.keyboard.press()', async () => {
     await tools.press.execute!(
       { key: 'Enter' },
-      { toolCallId: '', messages: [], abortSignal: undefined as any },
+      {
+        toolCallId: '',
+        messages: [],
+        abortSignal: new AbortController().signal,
+      },
     );
     expect(mock.page.keyboard.press).toHaveBeenCalledWith('Enter');
   });
@@ -182,7 +242,11 @@ describe('createTools', () => {
   it('navigate calls page.goto()', async () => {
     await tools.navigate.execute!(
       { url: 'http://example.com' },
-      { toolCallId: '', messages: [], abortSignal: undefined as any },
+      {
+        toolCallId: '',
+        messages: [],
+        abortSignal: new AbortController().signal,
+      },
     );
     expect(mock.page.goto).toHaveBeenCalledWith('http://example.com', {
       waitUntil: 'domcontentloaded',
@@ -192,7 +256,11 @@ describe('createTools', () => {
   it('back calls page.goBack()', async () => {
     await tools.back.execute!(
       {},
-      { toolCallId: '', messages: [], abortSignal: undefined as any },
+      {
+        toolCallId: '',
+        messages: [],
+        abortSignal: new AbortController().signal,
+      },
     );
     expect(mock.page.goBack).toHaveBeenCalled();
   });
@@ -200,7 +268,11 @@ describe('createTools', () => {
   it('forward calls page.goForward()', async () => {
     await tools.forward.execute!(
       {},
-      { toolCallId: '', messages: [], abortSignal: undefined as any },
+      {
+        toolCallId: '',
+        messages: [],
+        abortSignal: new AbortController().signal,
+      },
     );
     expect(mock.page.goForward).toHaveBeenCalled();
   });
@@ -208,7 +280,11 @@ describe('createTools', () => {
   it('reload calls page.reload()', async () => {
     await tools.reload.execute!(
       {},
-      { toolCallId: '', messages: [], abortSignal: undefined as any },
+      {
+        toolCallId: '',
+        messages: [],
+        abortSignal: new AbortController().signal,
+      },
     );
     expect(mock.page.reload).toHaveBeenCalled();
   });
@@ -216,7 +292,11 @@ describe('createTools', () => {
   it('all tools return snapshot tree via afterAction', async () => {
     const result = await tools.click.execute!(
       { ref: 'e1' },
-      { toolCallId: '', messages: [], abortSignal: undefined as any },
+      {
+        toolCallId: '',
+        messages: [],
+        abortSignal: new AbortController().signal,
+      },
     );
     expect(result).toBe(mock.snapshotResult.tree);
     expect(mock.browser.snapshot).toHaveBeenCalled();
@@ -238,7 +318,11 @@ describe('createTools', () => {
 
     const result = await tools.click.execute!(
       { ref: 'e1' },
-      { toolCallId: '', messages: [], abortSignal: undefined as any },
+      {
+        toolCallId: '',
+        messages: [],
+        abortSignal: new AbortController().signal,
+      },
     );
     expect(result).toContain('[5XX ERROR DETECTED]');
     expect(result).toContain('500');
