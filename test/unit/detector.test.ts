@@ -7,7 +7,13 @@ function mockResponse(overrides: {
   method?: string;
   statusText?: string;
   headers?: Record<string, string>;
-}) {
+}): {
+  status: () => number;
+  url: () => string;
+  statusText: () => string;
+  headers: () => Record<string, string>;
+  request: () => { method: () => string };
+} {
   return {
     status: () => overrides.status,
     url: () => overrides.url ?? 'http://localhost/test',
@@ -21,7 +27,10 @@ function mockResponse(overrides: {
 
 type Listener = (...args: unknown[]) => void;
 
-function mockPage() {
+function mockPage(): {
+  on: (event: string, fn: Listener) => void;
+  emit: (event: string, ...args: unknown[]) => void;
+} {
   const listeners: Record<string, Listener[]> = {};
   return {
     on(event: string, fn: Listener) {
@@ -42,7 +51,7 @@ describe('FiveXXDetector', () => {
   beforeEach(() => {
     detector = new FiveXXDetector();
     page = mockPage();
-    detector.attach(page as any);
+    detector.attach(page);
   });
 
   it('starts with found=false and empty errors', () => {

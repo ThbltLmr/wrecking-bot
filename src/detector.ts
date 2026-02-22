@@ -1,5 +1,16 @@
-import type { Page, Response } from 'playwright-core';
 import type { ServerError } from './types.js';
+
+interface DetectorResponse {
+  status(): number;
+  url(): string;
+  statusText(): string;
+  headers(): Record<string, string>;
+  request(): { method(): string };
+}
+
+interface ResponseEmitter {
+  on(event: 'response', handler: (response: DetectorResponse) => void): void;
+}
 
 export class FiveXXDetector {
   private errors: ServerError[] = [];
@@ -22,11 +33,13 @@ export class FiveXXDetector {
     this.currentStep = stepNumber;
   }
 
-  attach(page: Page): void {
-    page.on('response', (response: Response) => this.handleResponse(response));
+  attach(emitter: ResponseEmitter): void {
+    emitter.on('response', (response: DetectorResponse) =>
+      this.handleResponse(response),
+    );
   }
 
-  private handleResponse(response: Response): void {
+  private handleResponse(response: DetectorResponse): void {
     const status = response.status();
     if (status < 500) return;
 
