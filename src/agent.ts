@@ -19,6 +19,18 @@ export async function runAgent(
 
   const initialSnapshot = await browser.snapshot();
 
+  const navigationErrors = browser.detector.errorsForStep(0);
+  if (navigationErrors.length > 0) {
+    stepRecords.push({
+      stepNumber: 0,
+      timestamp: new Date().toISOString(),
+      toolName: 'navigate',
+      toolInput: { url: config.url },
+      screenshotPath: null,
+      serverErrors: navigationErrors,
+    });
+  }
+
   const result = await generateText({
     model: google(config.model),
     system: buildSystemPrompt(config.auth),
