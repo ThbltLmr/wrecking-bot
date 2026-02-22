@@ -1,7 +1,7 @@
 import type { Server } from 'node:http';
-import express from 'express';
+import express, { type Express } from 'express';
 
-export function createTestApp() {
+export function createTestApp(): Express {
   const app = express();
   app.use(express.urlencoded({ extended: true }));
 
@@ -77,7 +77,8 @@ export async function startTestServer(): Promise<{
       const port = typeof addr === 'object' && addr ? addr.port : 0;
       resolve({
         url: `http://localhost:${port}`,
-        close: () => new Promise<void>((r) => server.close(() => r())),
+        close: () =>
+          new Promise<void>((resolve) => server.close(() => resolve())),
       });
     });
   });

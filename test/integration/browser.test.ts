@@ -79,7 +79,6 @@ describe('BrowserController', () => {
 
     expect(snap.tree).toBeTruthy();
     expect(snap.refs).toBeTruthy();
-    // Should have refs for the nav links
     const refKeys = Object.keys(snap.refs);
     expect(refKeys.length).toBeGreaterThan(0);
   });
@@ -88,7 +87,6 @@ describe('BrowserController', () => {
     await browser.launch();
     const snap = await browser.navigateTo(serverUrl);
 
-    // Find a link ref
     const linkRef = Object.entries(snap.refs).find(
       ([, data]) => data.role === 'link',
     );
@@ -111,8 +109,8 @@ describe('BrowserController', () => {
     await browser.navigateTo(serverUrl);
 
     const filePath = await browser.screenshot('test-shot.png');
-    const s = await stat(filePath);
-    expect(s.size).toBeGreaterThan(0);
+    const fileStats = await stat(filePath);
+    expect(fileStats.size).toBeGreaterThan(0);
   });
 
   it('cleanup saves trace.zip and closes browser', async () => {
@@ -121,8 +119,8 @@ describe('BrowserController', () => {
     await browser.cleanup();
 
     const tracePath = path.join(tempDir, 'trace.zip');
-    const s = await stat(tracePath);
-    expect(s.size).toBeGreaterThan(0);
+    const traceStats = await stat(tracePath);
+    expect(traceStats.size).toBeGreaterThan(0);
     expect(browser.browser!.isConnected()).toBe(false);
   });
 
