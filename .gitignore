@@ -1,2 +1,6 @@
 conversations/
+CLAUDE.md
 .claude
+node_modules/
+dist/
+.wrecking-bot/
