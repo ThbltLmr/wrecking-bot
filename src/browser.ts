@@ -15,6 +15,12 @@ import {
 } from './snapshot.js';
 import type { RunConfig } from './types.js';
 
+type PlaywrightRole = Parameters<Page['getByRole']>[0];
+
+function isPlaywrightRole(role: string): role is PlaywrightRole {
+  return role !== 'clickable' && role !== 'focusable';
+}
+
 export class BrowserController {
   browser: Browser | null = null;
   context: BrowserContext | null = null;
@@ -64,20 +70,22 @@ export class BrowserController {
 
     const page = this.page!;
 
-    // Cursor-interactive elements use direct CSS selector
     if (data.role === 'clickable' || data.role === 'focusable') {
       return page.locator(data.selector);
     }
 
-    // Standard roles use getByRole with exact name
+    if (!isPlaywrightRole(data.role)) {
+      throw new Error(`Unexpected non-ARIA role: ${data.role}`);
+    }
+
     let locator: Locator;
     if (data.name) {
-      locator = page.getByRole(data.role as any, {
+      locator = page.getByRole(data.role, {
         name: data.name,
         exact: true,
       });
     } else {
-      locator = page.getByRole(data.role as any);
+      locator = page.getByRole(data.role);
     }
 
     if (data.nth !== undefined) {

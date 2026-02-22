@@ -13,6 +13,10 @@ export interface AgentResult {
   result: 'found_5xx' | 'no_5xx' | 'error';
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
 export async function runAgent(
   browser: BrowserController,
   config: RunConfig,
@@ -42,7 +46,10 @@ export async function runAgent(
         stepNumber: stepCounter,
         timestamp: new Date().toISOString(),
         toolName: toolCall?.toolName ?? null,
-        toolInput: (toolCall?.input as Record<string, unknown>) ?? null,
+        toolInput:
+          toolCall?.input !== undefined && isRecord(toolCall.input)
+            ? toolCall.input
+            : null,
         screenshotPath,
         serverErrors: browser.detector.errorsForStep(stepCounter),
       };
