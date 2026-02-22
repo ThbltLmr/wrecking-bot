@@ -117,7 +117,7 @@ const main = defineCommand({
         startedAt,
         finishedAt,
       });
-      const reportPath = await writeReport(report, runDir);
+      const reportPath = await writeReport({ report, runDir });
 
       console.log('');
       console.log('=== Run Complete ===');

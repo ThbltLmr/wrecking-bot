@@ -120,7 +120,7 @@ describe('Agent E2E (scripted)', () => {
       startedAt: new Date().toISOString(),
       finishedAt: new Date().toISOString(),
     });
-    const reportPath = await writeReport(report, tempDir);
+    const reportPath = await writeReport({ report, runDir: tempDir });
 
     expect(report.result).toBe('5xx_found');
     expect(report.serverErrors.length).toBeGreaterThan(0);

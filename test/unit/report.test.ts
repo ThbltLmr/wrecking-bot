@@ -136,7 +136,7 @@ describe('writeReport', () => {
       finishedAt: '2026-02-22T10:01:00Z',
     });
 
-    const reportPath = await writeReport(report, dir);
+    const reportPath = await writeReport({ report, runDir: dir });
     expect(reportPath).toBe(path.join(dir, 'report.json'));
 
     const content = await readFile(reportPath, 'utf-8');

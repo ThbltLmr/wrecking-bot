@@ -45,10 +45,13 @@ export function buildReport({
   };
 }
 
-export async function writeReport(
-  report: Report,
-  runDir: string,
-): Promise<string> {
+export async function writeReport({
+  report,
+  runDir,
+}: {
+  report: Report;
+  runDir: string;
+}): Promise<string> {
   const reportPath = path.join(runDir, 'report.json');
   await fs.writeFile(reportPath, JSON.stringify(report, null, 2));
   return reportPath;
