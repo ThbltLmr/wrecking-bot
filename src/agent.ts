@@ -31,52 +31,63 @@ export async function runAgent(
     });
   }
 
-  const result = await generateText({
-    model: google(config.model),
-    system: buildSystemPrompt(config.auth),
-    prompt: `Navigate to ${config.url} and try to trigger a 5xx server error.\n\nCurrent page snapshot:\n${initialSnapshot.tree}`,
-    tools,
-    stopWhen: stepCountIs(config.maxSteps),
-    onStepFinish: async (step) => {
-      stepCounter++;
-      browser.detector.setStep(stepCounter);
+  try {
+    const result = await generateText({
+      model: google(config.model),
+      system: buildSystemPrompt(config.auth),
+      prompt: `You are already on ${config.url}. Explore the application and try to trigger a 5xx server error.\n\nCurrent page snapshot:\n${initialSnapshot.tree}`,
+      tools,
+      stopWhen: stepCountIs(config.maxSteps),
+      onStepFinish: async (step) => {
+        stepCounter++;
+        browser.detector.setStep(stepCounter);
 
-      const screenshotFilename = `step-${String(stepCounter).padStart(3, '0')}.png`;
-      const screenshotPath = await browser.screenshot(screenshotFilename);
+        const screenshotFilename = `step-${String(stepCounter).padStart(3, '0')}.png`;
+        const screenshotPath = await browser.screenshot(screenshotFilename);
 
-      const toolCall = step.toolCalls?.[0] ?? null;
+        const toolCall = step.toolCalls?.[0] ?? null;
 
-      const record: StepRecord = {
-        stepNumber: stepCounter,
-        timestamp: new Date().toISOString(),
-        toolName: toolCall?.toolName ?? null,
-        toolInput:
-          toolCall?.input !== undefined && isRecord(toolCall.input)
-            ? toolCall.input
-            : null,
-        screenshotPath,
-        serverErrors: browser.detector.errorsForStep(stepCounter),
-      };
+        const record: StepRecord = {
+          stepNumber: stepCounter,
+          timestamp: new Date().toISOString(),
+          toolName: toolCall?.toolName ?? null,
+          toolInput:
+            toolCall?.input !== undefined && isRecord(toolCall.input)
+              ? toolCall.input
+              : null,
+          screenshotPath,
+          serverErrors: browser.detector.errorsForStep(stepCounter),
+        };
 
-      stepRecords.push(record);
+        stepRecords.push(record);
 
-      console.log(
-        `Step ${stepCounter}: ${record.toolName ?? 'text'}${
-          browser.detector.found ? ' [5XX DETECTED]' : ''
-        }`,
-      );
-    },
-  });
+        console.log(
+          `Step ${stepCounter}: ${record.toolName ?? 'text'}${
+            browser.detector.found ? ' [5XX DETECTED]' : ''
+          }`,
+        );
+      },
+    });
 
-  return {
-    steps: stepRecords,
-    serverErrors: browser.detector.all,
-    usage: {
-      inputTokens: result.usage?.inputTokens ?? 0,
-      outputTokens: result.usage?.outputTokens ?? 0,
-      totalTokens: result.usage?.totalTokens ?? 0,
-    },
-    agentSummary: result.text,
-    result: browser.detector.found ? 'found_5xx' : 'no_5xx',
-  };
+    return {
+      steps: stepRecords,
+      serverErrors: browser.detector.all,
+      usage: {
+        inputTokens: result.usage?.inputTokens ?? 0,
+        outputTokens: result.usage?.outputTokens ?? 0,
+        totalTokens: result.usage?.totalTokens ?? 0,
+      },
+      agentSummary: result.text,
+      result: browser.detector.found ? 'found_5xx' : 'no_5xx',
+    };
+  } catch (agentError) {
+    return {
+      steps: stepRecords,
+      serverErrors: browser.detector.all,
+      usage: { inputTokens: 0, outputTokens: 0, totalTokens: 0 },
+      agentSummary:
+        agentError instanceof Error ? agentError.message : String(agentError),
+      result: 'error',
+    };
+  }
 }

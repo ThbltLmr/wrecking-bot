@@ -127,13 +127,18 @@ const main = defineCommand({
       console.log(`Report: ${reportPath}`);
       console.log(`Trace:  ${path.join(runDir, 'trace.zip')}`);
 
-      if (report.result === '5xx_found') {
+      if (report.result === '5xx_found' || report.result === 'error') {
         console.log('');
         console.log('Agent summary:');
         console.log(report.agentSummary);
       }
 
-      process.exit(report.result === '5xx_found' ? 1 : 0);
+      const exitCodes: Record<string, number> = {
+        '5xx_found': 1,
+        no_5xx_found: 0,
+        error: 2,
+      };
+      process.exit(exitCodes[report.result] ?? 2);
     } catch (err) {
       console.error('Fatal error:', err);
       process.exit(2);
