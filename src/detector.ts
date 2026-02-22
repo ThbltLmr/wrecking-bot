@@ -26,7 +26,7 @@ export class FiveXXDetector {
   }
 
   errorsForStep(stepNumber: number): ServerError[] {
-    return this.errors.filter((e) => e.stepNumber === stepNumber);
+    return this.errors.filter((error) => error.stepNumber === stepNumber);
   }
 
   setStep(stepNumber: number): void {
