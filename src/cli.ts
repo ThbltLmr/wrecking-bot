@@ -119,8 +119,6 @@ const main = defineCommand({
       });
       const reportPath = await writeReport(report, runDir);
 
-      await browser.cleanup();
-
       console.log('');
       console.log('=== Run Complete ===');
       console.log(`Result: ${report.result}`);
@@ -138,8 +136,9 @@ const main = defineCommand({
       process.exit(report.result === '5xx_found' ? 1 : 0);
     } catch (err) {
       console.error('Fatal error:', err);
-      await browser.cleanup().catch(() => {});
       process.exit(2);
+    } finally {
+      await browser.cleanup().catch(() => {});
     }
   },
 });
