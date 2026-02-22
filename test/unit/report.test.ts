@@ -88,6 +88,32 @@ describe('buildReport', () => {
     expect(report.agentSummary).toBe('Triggered a 500 on /api.');
   });
 
+  it('scrubs auth credentials from agentSummary', () => {
+    const configWithAuth: RunConfig = {
+      ...baseConfig,
+      auth: {
+        email: 'user@test.com',
+        password: 's3cret!',
+        username: 'testuser',
+      },
+    };
+
+    const report = buildReport({
+      config: configWithAuth,
+      agentResult: makeAgentResult({
+        agentSummary:
+          'I logged in as user@test.com with password s3cret! (username testuser).',
+      }),
+      startedAt: '2026-02-22T10:00:00Z',
+      finishedAt: '2026-02-22T10:01:00Z',
+    });
+
+    expect(report.agentSummary).not.toContain('user@test.com');
+    expect(report.agentSummary).not.toContain('s3cret!');
+    expect(report.agentSummary).not.toContain('testuser');
+    expect(report.agentSummary).toContain('[REDACTED]');
+  });
+
   it('maps error result correctly', () => {
     const report = buildReport({
       config: baseConfig,

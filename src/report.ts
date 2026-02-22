@@ -1,6 +1,18 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import type { AgentResult, Report, RunConfig } from './types.js';
+import type { AgentResult, AuthConfig, Report, RunConfig } from './types.js';
+
+function scrubCredentials(text: string, auth?: AuthConfig): string {
+  if (!auth) return text;
+  let scrubbed = text;
+  const secrets = [auth.password, auth.email, auth.username].filter(
+    (value): value is string => typeof value === 'string' && value.length > 0,
+  );
+  for (const secret of secrets) {
+    scrubbed = scrubbed.replaceAll(secret, '[REDACTED]');
+  }
+  return scrubbed;
+}
 
 export function buildReport({
   config,
@@ -29,7 +41,7 @@ export function buildReport({
     serverErrors: agentResult.serverErrors,
     steps: agentResult.steps,
     usage: agentResult.usage,
-    agentSummary: agentResult.agentSummary,
+    agentSummary: scrubCredentials(agentResult.agentSummary, config.auth),
   };
 }
 
