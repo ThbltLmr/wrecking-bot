@@ -35,8 +35,15 @@ export interface ToolsBrowser {
   snapshot(): Promise<EnhancedSnapshot>;
 }
 
+function getPage(browser: ToolsBrowser): NonNullable<ToolsBrowser['page']> {
+  if (!browser.page) throw new Error('Browser page not available.');
+  return browser.page;
+}
+
 async function afterAction(browser: ToolsBrowser): Promise<string> {
-  await browser.page!.waitForLoadState('networkidle').catch(() => {});
+  await getPage(browser)
+    .waitForLoadState('networkidle')
+    .catch(() => {});
   const snap = await browser.snapshot();
   const errorSuffix = browser.detector.found
     ? `\n\n[5XX ERROR DETECTED] ${JSON.stringify(browser.detector.all.at(-1))}`
@@ -65,7 +72,7 @@ export function createTools(browser: ToolsBrowser): ToolSet {
       text: z.string().describe('The text to type'),
     }),
     execute: async ({ text }) => {
-      await browser.page!.keyboard.type(text);
+      await getPage(browser).keyboard.type(text);
       return afterAction(browser);
     },
   });
@@ -144,7 +151,7 @@ export function createTools(browser: ToolsBrowser): ToolSet {
           delta,
         );
       } else {
-        await browser.page!.mouse.wheel(0, delta);
+        await getPage(browser).mouse.wheel(0, delta);
       }
       return afterAction(browser);
     },
@@ -157,7 +164,7 @@ export function createTools(browser: ToolsBrowser): ToolSet {
       key: z.string().describe('The key to press (Playwright key name)'),
     }),
     execute: async ({ key }) => {
-      await browser.page!.keyboard.press(key);
+      await getPage(browser).keyboard.press(key);
       return afterAction(browser);
     },
   });
@@ -168,7 +175,7 @@ export function createTools(browser: ToolsBrowser): ToolSet {
       url: z.string().describe('The URL to navigate to'),
     }),
     execute: async ({ url }) => {
-      await browser.page!.goto(url, { waitUntil: 'domcontentloaded' });
+      await getPage(browser).goto(url, { waitUntil: 'domcontentloaded' });
       return afterAction(browser);
     },
   });
@@ -177,7 +184,7 @@ export function createTools(browser: ToolsBrowser): ToolSet {
     description: 'Go back in browser history.',
     inputSchema: z.object({}),
     execute: async () => {
-      await browser.page!.goBack();
+      await getPage(browser).goBack();
       return afterAction(browser);
     },
   });
@@ -186,7 +193,7 @@ export function createTools(browser: ToolsBrowser): ToolSet {
     description: 'Go forward in browser history.',
     inputSchema: z.object({}),
     execute: async () => {
-      await browser.page!.goForward();
+      await getPage(browser).goForward();
       return afterAction(browser);
     },
   });
@@ -195,7 +202,7 @@ export function createTools(browser: ToolsBrowser): ToolSet {
     description: 'Reload the current page.',
     inputSchema: z.object({}),
     execute: async () => {
-      await browser.page!.reload();
+      await getPage(browser).reload();
       return afterAction(browser);
     },
   });

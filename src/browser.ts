@@ -34,6 +34,12 @@ export class BrowserController {
     this.detector = new FiveXXDetector();
   }
 
+  private getPage(): Page {
+    if (!this.page)
+      throw new Error('Browser not launched. Call launch() first.');
+    return this.page;
+  }
+
   async launch(): Promise<void> {
     this.browser = await chromium.launch({ headless: this.config.headless });
     this.context = await this.browser.newContext({
@@ -45,12 +51,12 @@ export class BrowserController {
   }
 
   async navigateTo(url: string): Promise<EnhancedSnapshot> {
-    await this.page!.goto(url, { waitUntil: 'domcontentloaded' });
+    await this.getPage().goto(url, { waitUntil: 'domcontentloaded' });
     return this.snapshot();
   }
 
   async snapshot(): Promise<EnhancedSnapshot> {
-    const snap = await getEnhancedSnapshot(this.page!, {
+    const snap = await getEnhancedSnapshot(this.getPage(), {
       interactive: true,
       compact: true,
     });
@@ -68,7 +74,7 @@ export class BrowserController {
       throw new Error(`Ref "${ref}" not found. Available: ${available}`);
     }
 
-    const page = this.page!;
+    const page = this.getPage();
 
     if (data.role === 'clickable' || data.role === 'focusable') {
       return page.locator(data.selector);
@@ -97,7 +103,7 @@ export class BrowserController {
 
   async screenshot(filename: string): Promise<string> {
     const filePath = path.join(this.config.screenshotsDir, filename);
-    await this.page!.screenshot({ path: filePath });
+    await this.getPage().screenshot({ path: filePath });
     return filePath;
   }
 
